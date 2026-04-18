@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POC 3 · API Gateway + Cognito — Standalone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Fraunces:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --surface2: #f0ede8;
+  --border: #e2ddd6;
+  --text: #1a1714;
+  --text2: #5c5650;
+  --text3: #8c867e;
+  --blue: #1a3f6b;
+  --blue-light: #e8f0f8;
+  --green: #1a6b4a;
+  --green-light: #e8f5ee;
+  --orange: #c8500a;
+  --orange-light: #fdf0e8;
+  --red: #b81c1c;
+  --red-light: #fde8e8;
+  --purple: #6b1a5c;
+  --purple-light: #f5e8f3;
+  --code-bg: #1e1c18;
+  --code-text: #f0ede8;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.7; }
+.page { max-width: 920px; margin: 0 auto; padding: 0 2rem 4rem; }
+
+/* Hero */
+.hero { background: var(--code-bg); color: var(--code-text); padding: 3rem 2rem 2.5rem; text-align: center; }
+.hero-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; letter-spacing: 0.15em; color: var(--orange); text-transform: uppercase; margin-bottom: 0.75rem; }
+.hero h1 { font-family: 'Fraunces', serif; font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 700; line-height: 1.15; margin-bottom: 0.75rem; }
+.hero-sub { font-size: 1rem; color: #a09a92; max-width: 620px; margin: 0 auto 1.5rem; }
+.hero-meta { display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
+.hero-badge { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); padding: 0.35rem 0.85rem; border-radius: 100px; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: #c8c2bb; }
+
+/* Section headings */
+h2 { font-family: 'Fraunces', serif; font-size: 1.7rem; font-weight: 600; margin: 2.5rem 0 0.75rem; }
+h3 { font-family: 'Fraunces', serif; font-size: 1.2rem; font-weight: 600; margin: 1.75rem 0 0.5rem; }
+h4 { font-size: 0.85rem; font-weight: 600; margin: 1.25rem 0 0.4rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; font-family: 'IBM Plex Mono', monospace; }
+p  { margin-bottom: 0.75rem; }
+ul, ol { margin: 0.5rem 0 0.75rem 1.4rem; }
+li { margin-bottom: 0.3rem; }
+strong { font-weight: 600; }
+code { font-family: 'IBM Plex Mono', monospace; font-size: 0.82em; background: var(--surface2); border: 1px solid var(--border); padding: 0.12em 0.38em; border-radius: 4px; color: var(--orange); }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.35rem 1.5rem; margin: 1.25rem 0; box-shadow: var(--shadow); }
+.card-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.6rem; }
+
+/* Info boxes */
+.info { border-radius: var(--radius); padding: 0.85rem 1.1rem; margin: 1rem 0; border-left: 3px solid; }
+.info.tip    { background: var(--green-light);  border-color: var(--green); }
+.info.warn   { background: var(--orange-light); border-color: var(--orange); }
+.info.note   { background: var(--blue-light);   border-color: var(--blue); }
+.info.hook   { background: var(--purple-light); border-color: var(--purple); }
+.info-title  { font-weight: 600; font-size: 0.88rem; margin-bottom: 0.3rem; }
+
+/* Code */
+.code-wrap { background: var(--code-bg); border-radius: var(--radius); margin: 1rem 0; overflow: hidden; box-shadow: var(--shadow); }
+.code-header { display: flex; justify-content: space-between; padding: 0.5rem 1rem; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.08); }
+.code-lang, .code-file { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: #a09a92; }
+.code-lang { text-transform: uppercase; letter-spacing: 0.1em; color: #7a7268; }
+pre { padding: 1rem 1.25rem; overflow-x: auto; font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; line-height: 1.6; color: var(--code-text); }
+pre .c  { color: #6b6358; font-style: italic; }
+pre .k  { color: #c8a06a; }
+pre .s  { color: #8fba8a; }
+pre .f  { color: #d4a0d4; }
+pre .num{ color: #e0a060; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 1rem 0; border-radius: var(--radius); border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+thead tr { background: var(--surface2); }
+th { text-align: left; padding: 0.6rem 0.9rem; font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text2); border-bottom: 1px solid var(--border); }
+td { padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+
+/* Diagrams */
+.diagram { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin: 1.25rem 0; text-align: center; box-shadow: var(--shadow); }
+.diagram-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 0.75rem; }
+.diagram svg { max-width: 100%; height: auto; }
+
+/* Steps */
+.steps { list-style: none; counter-reset: step; }
+.steps > li { counter-increment: step; display: flex; gap: 0.9rem; margin-bottom: 1.3rem; align-items: flex-start; }
+.steps > li::before { content: counter(step); font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 600; min-width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; background: var(--text); color: var(--bg); border-radius: 6px; margin-top: 0.15rem; flex-shrink: 0; }
+
+hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+footer { text-align: center; color: var(--text3); font-size: 0.78rem; padding: 2.5rem 2rem; border-top: 1px solid var(--border); font-family: 'IBM Plex Mono', monospace; margin-top: 2rem; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+.cost-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.75rem 0 1.25rem; }
+.cost-badge { background: var(--surface); border: 1px solid var(--border); padding: 0.4rem 0.85rem; border-radius: var(--radius); font-size: 0.82rem; }
+.cost-badge strong { font-family: 'IBM Plex Mono', monospace; color: var(--orange); }
+
+.tag-blue   { background: var(--blue-light);   color: var(--blue); }
+.tag-green  { background: var(--green-light);  color: var(--green); }
+.tag-orange { background: var(--orange-light); color: var(--orange); }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-eyebrow">POC 3 · Standalone · ~15 min apply · ~15 min destroy</div>
+  <h1>API Gateway + Cognito JWT</h1>
+  <p class="hero-sub">Make your services reachable only through a managed front door with auth, rate limiting, and a single public URL. Run it, learn it, destroy it — no dependencies on earlier POCs.</p>
+  <div class="hero-meta">
+    <span class="hero-badge">Self-contained</span>
+    <span class="hero-badge">One main.tf</span>
+    <span class="hero-badge">~$0.50 for a 2hr session</span>
+  </div>
+</div>
+
+<div class="page">
+
+<h2>What You'll Build</h2>
+<p>A simple Node.js "hello" service running on ECS Fargate behind an <strong>internal</strong> ALB. In front of it: API Gateway checking Cognito JWT tokens before letting requests through. The ALB is no longer reachable from the internet — API Gateway is the only way in.</p>
+
+<div class="diagram">
+  <div class="diagram-title">Fig 1 — Request flow</div>
+  <svg viewBox="0 0 820 180" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif" font-size="11">
+    <defs>
+      <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5c5650"/></marker>
+    </defs>
+
+    <rect x="10"  y="70" width="80" height="40" rx="6" fill="#1e1c18"/>
+    <text x="50"  y="86" text-anchor="middle" fill="white" font-size="10" font-weight="600">Client</text>
+    <text x="50"  y="100" text-anchor="middle" fill="#8c867e" font-size="9">curl / app</text>
+
+    <rect x="120" y="55" width="130" height="70" rx="6" fill="#1a3f6b"/>
+    <text x="185" y="76" text-anchor="middle" fill="white" font-size="11" font-weight="600">API Gateway</text>
+    <text x="185" y="92" text-anchor="middle" fill="#a0bcd8" font-size="9">HTTP API v2</text>
+    <text x="185" y="106" text-anchor="middle" fill="#a0bcd8" font-size="9">throttle · JWT check</text>
+    <text x="185" y="118" text-anchor="middle" fill="#c8a06a" font-size="9">← public URL</text>
+
+    <rect x="280" y="10" width="90" height="38" rx="6" fill="#6b1a5c"/>
+    <text x="325" y="28" text-anchor="middle" fill="white" font-size="10" font-weight="600">Cognito</text>
+    <text x="325" y="41" text-anchor="middle" fill="#d4a0d4" font-size="9">issues JWT</text>
+
+    <rect x="280" y="68" width="90" height="44" rx="6" fill="#5c5650"/>
+    <text x="325" y="85" text-anchor="middle" fill="white" font-size="10" font-weight="600">VPC Link</text>
+    <text x="325" y="100" text-anchor="middle" fill="#e0ddd8" font-size="9">private tunnel</text>
+
+    <rect x="400" y="70" width="100" height="40" rx="6" fill="#1a3f6b" opacity="0.7"/>
+    <text x="450" y="86" text-anchor="middle" fill="white" font-size="10" font-weight="600">ALB</text>
+    <text x="450" y="100" text-anchor="middle" fill="#a0bcd8" font-size="9">internal ✓</text>
+
+    <rect x="530" y="70" width="120" height="40" rx="6" fill="#1a6b4a"/>
+    <text x="590" y="86" text-anchor="middle" fill="white" font-size="10" font-weight="600">ECS Fargate</text>
+    <text x="590" y="100" text-anchor="middle" fill="#a0d8b8" font-size="9">hello-service :3000</text>
+
+    <line x1="90"  y1="90" x2="118" y2="90" stroke="#5c5650" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="250" y1="90" x2="278" y2="90" stroke="#5c5650" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="370" y1="90" x2="398" y2="90" stroke="#5c5650" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="500" y1="90" x2="528" y2="90" stroke="#5c5650" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <line x1="185" y1="55" x2="280" y2="35" stroke="#6b1a5c" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <text x="222" y="52" fill="#6b1a5c" font-size="8">validate JWT</text>
+
+    <text x="670" y="90" fill="#5c5650" font-size="9">↑ this whole path is private</text>
+  </svg>
+</div>
+
+<div class="cost-row">
+  <div class="cost-badge">🕐 Apply time <strong>~15 min</strong> (ALB warmup + ECS stable wait)</div>
+  <div class="cost-badge">💰 2hr session <strong>~$0.50</strong></div>
+  <div class="cost-badge">⚠️ Most expensive <strong>NAT GW $0.045/hr</strong></div>
+</div>
+
+<h2>Theory: The API Gateway Pattern</h2>
+
+<div class="card" style="border-left: 4px solid var(--blue)">
+  <div class="card-title" style="color:var(--blue)">📚 Why put a gateway in front of your services?</div>
+  <p>Without an API Gateway, every client has to know about every service. Each service has to implement auth, throttling, TLS, logging, CORS. If you have 10 services, you've built those 10 times. A gateway centralises all of that.</p>
+
+  <h4>What the gateway does on every request</h4>
+  <ol>
+    <li><strong>TLS termination</strong> — handles HTTPS so your backends don't have to</li>
+    <li><strong>Throttling</strong> — drops excess requests before they hit your backend (protects you from bad clients)</li>
+    <li><strong>Authentication</strong> — checks the JWT signature against Cognito's public keys</li>
+    <li><strong>Routing</strong> — picks which backend gets the request</li>
+    <li><strong>Access logging</strong> — writes every request to CloudWatch</li>
+    <li><strong>Forwarding</strong> — sends to the backend via a private VPC Link (so your ALB can be internal)</li>
+  </ol>
+  <p>Every one of those is something your application would otherwise have to implement. That's the value.</p>
+
+  <h4>What's inside a JWT</h4>
+  <p>A JWT is three base64 strings separated by dots: <code>header.payload.signature</code>. The payload looks like this when decoded:</p>
+  <div class="code-wrap" style="margin: 0.5rem 0">
+    <div class="code-header"><span class="code-lang">Decoded JWT Payload</span></div>
+    <pre>{
+  <span class="s">"sub"</span>: <span class="s">"user-uuid-here"</span>,
+  <span class="s">"email"</span>: <span class="s">"alice@example.com"</span>,
+  <span class="s">"cognito:groups"</span>: [<span class="s">"admin"</span>],
+  <span class="s">"exp"</span>: <span class="num">1708459200</span>,
+  <span class="s">"iss"</span>: <span class="s">"https://cognito-idp.us-east-2.amazonaws.com/POOL_ID"</span>,
+  <span class="s">"aud"</span>: <span class="s">"CLIENT_ID"</span>
+}</pre>
+  </div>
+  <p>The signature is a cryptographic hash of the payload signed with Cognito's private key. API Gateway fetches Cognito's public keys (cached) and verifies the signature on every request. Forged tokens fail signature check → 401.</p>
+
+  <h4>HTTP API vs REST API — we chose HTTP API</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>HTTP API</th><th>REST API</th></tr></thead>
+      <tbody>
+        <tr><td>Cost / million requests</td><td>$1.00</td><td>$3.50</td></tr>
+        <tr><td>Latency added</td><td>~10ms</td><td>~30ms</td></tr>
+        <tr><td>Cognito JWT auth</td><td>Native, easy</td><td>Needs Lambda authorizer</td></tr>
+        <tr><td>Request/response transforms</td><td>No</td><td>Yes (VTL templates)</td></tr>
+        <tr><td>API keys + usage plans</td><td>No</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>HTTP API is the right default. Only use REST API when you specifically need transforms or usage plans.</p>
+</div>
+
+<h2>The Files</h2>
+
+<div class="info note">
+  <div class="info-title">📁 Folder layout</div>
+  <pre style="background:transparent;color:var(--text);padding:0.5rem 0;font-size:0.82rem">poc3-api-gateway/
+├── main.tf                          <span style="color:var(--text3)"># all infrastructure in one flat file</span>
+└── services/hello/
+    ├── package.json
+    ├── Dockerfile
+    └── src/index.js                 <span style="color:var(--text3)"># tiny Express app</span></pre>
+  <p style="margin-top:0.75rem">One Terraform file. One service. No modules, no state sharing. Everything self-contained in this folder.</p>
+</div>
+
+<h3>The Hello Service</h3>
+<p>It's intentionally tiny — the point of this POC is the gateway, not the backend.</p>
+
+<div class="code-wrap">
+  <div class="code-header"><span class="code-lang">JSON</span><span class="code-file">services/hello/package.json</span></div>
+  <pre>{
+  <span class="s">"name"</span>: <span class="s">"hello-service"</span>,
+  <span class="s">"version"</span>: <span class="s">"1.0.0"</span>,
+  <span class="s">"main"</span>: <span class="s">"src/index.js"</span>,
+  <span class="s">"scripts"</span>: { <span class="s">"start"</span>: <span class="s">"node src/index.js"</span> },
+  <span class="s">"dependencies"</span>: { <span class="s">"express"</span>: <span class="s">"^4.18.2"</span> }
+}</pre>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header"><span class="code-lang">JavaScript</span><span class="code-file">services/hello/src/index.js</span></div>
+  <pre><span class="k">const</span> express = <span class="f">require</span>(<span class="s">'express'</span>);
+<span class="k">const</span> app = <span class="f">express</span>();
+app.<span class="f">use</span>(express.<span class="f">json</span>());
+
+<span class="c">// Public — no auth required</span>
+app.<span class="f">get</span>(<span class="s">'/health'</span>, (req, res) => {
+  res.<span class="f">json</span>({ status: <span class="s">'healthy'</span>, service: <span class="s">'hello'</span> });
+});
+
+<span class="c">// Protected — API Gateway will validate JWT before reaching here.
+// This service just echoes back what it receives.</span>
+app.<span class="f">get</span>(<span class="s">'/hello'</span>, (req, res) => {
+  res.<span class="f">json</span>({
+    message: <span class="s">'Hello from behind API Gateway'</span>,
+    user:    req.headers[<span class="s">'x-user-email'</span>] || <span class="s">'unknown'</span>,
+    timestamp: <span class="k">new</span> <span class="f">Date</span>().<span class="f">toISOString</span>()
+  });
+});
+
+app.<span class="f">get</span>(<span class="s">'/hello/:name'</span>, (req, res) => {
+  res.<span class="f">json</span>({ message: <span class="s">`Hello, ${req.params.name}`</span> });
+});
+
+app.<span class="f">post</span>(<span class="s">'/hello'</span>, (req, res) => {
+  res.status(<span class="num">201</span>).<span class="f">json</span>({ received: req.body });
+});
+
+process.<span class="f">on</span>(<span class="s">'SIGTERM'</span>, () => process.<span class="f">exit</span>(<span class="num">0</span>));
+app.<span class="f">listen</span>(<span class="num">3000</span>, () => console.<span class="f">log</span>(<span class="s">'hello-service :3000'</span>));
+</pre>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header"><span class="code-lang">Dockerfile</span><span class="code-file">services/hello/Dockerfile</span></div>
+  <pre><span class="k">FROM</span> node:20-alpine
+<span class="k">WORKDIR</span> /app
+<span class="k">COPY</span> package*.json ./
+<span class="k">RUN</span> npm ci --only=production
+<span class="k">COPY</span> src/ ./src/
+<span class="k">EXPOSE</span> 3000
+<span class="k">USER</span> node
+<span class="k">CMD</span> [<span class="s">"node"</span>, <span class="s">"src/index.js"</span>]
+</pre>
+</div>
+
+<h3>The Terraform File</h3>
+<p>One flat <code>main.tf</code>. It's long, but it's one file — you can read top to bottom. Sections are clearly marked with <code>═══</code> dividers:</p>
+
+<ol>
+  <li><strong>Network</strong> — VPC, subnets, NAT GW</li>
+  <li><strong>ALB</strong> — internal (not public), with a target group</li>
+  <li><strong>ECS</strong> — cluster, task role, task definition, service</li>
+  <li><strong>Cognito</strong> — user pool + app client</li>
+  <li><strong>API Gateway</strong> — HTTP API, JWT authorizer, VPC Link, routes</li>
+  <li><strong>Outputs</strong> — the API URL, ECR URL, Cognito IDs</li>
+</ol>
+
+<p>See the file <code>main.tf</code> in this folder. A few things worth flagging:</p>
+
+<div class="info note">
+  <div class="info-title">💡 Key decisions in this Terraform</div>
+  <ul>
+    <li><strong>One NAT Gateway instead of two</strong> — saves ~$32/mo in POC. Production should use two for HA.</li>
+    <li><strong>One ECS task instead of two</strong> — enough to learn; two tasks is about HA, not concepts.</li>
+    <li><strong>1-day log retention</strong> — minimises cost for a POC.</li>
+    <li><strong><code>force_delete = true</code> on ECR</strong> — lets terraform destroy work even if you pushed images.</li>
+    <li><strong>Single IAM role for both execution and task</strong> — enough for POC learning; production splits them.</li>
+    <li><strong>ALB is internal</strong> — this is the key POC 3 concept. The ALB SG only accepts traffic from the VPC Link SG.</li>
+  </ul>
+</div>
+
+<h2>Run It</h2>
+
+<ol class="steps">
+  <li><div>
+    <strong>Apply the Terraform</strong>
+    <div class="code-wrap">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre>cd poc3-api-gateway/
+terraform init
+terraform apply    <span class="c"># takes ~8 minutes (NAT GW + ALB warmup)</span>
+
+<span class="c"># Save outputs for later commands</span>
+<span class="k">export</span> AWS_REGION=us-east-2
+<span class="k">export</span> API_URL=$(terraform output -raw api_url)
+<span class="k">export</span> ECR_URL=$(terraform output -raw ecr_url)
+<span class="k">export</span> CLUSTER=$(terraform output -raw cluster_name)
+<span class="k">export</span> POOL_ID=$(terraform output -raw cognito_pool_id)
+<span class="k">export</span> CLIENT_ID=$(terraform output -raw cognito_client_id)</pre>
+    </div>
+  </div></li>
+
+  <li><div>
+    <strong>Build and push the hello image</strong>
+    <div class="code-wrap">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre>ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+
+<span class="c"># Authenticate Docker to ECR</span>
+aws ecr get-login-password --region $AWS_REGION | \
+  docker login --username AWS --password-stdin \
+  $ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com
+
+<span class="c"># Build (use --platform for Apple Silicon Macs)</span>
+cd services/hello/
+docker build --platform linux/amd64 -t hello:latest .
+docker tag  hello:latest $ECR_URL:latest
+docker push $ECR_URL:latest
+cd ../..
+
+<span class="c"># Force ECS to pull the new image</span>
+aws ecs update-service --cluster $CLUSTER --service hello \
+  --force-new-deployment --region $AWS_REGION
+
+<span class="c"># Wait for service to stabilise (~2 min)</span>
+aws ecs wait services-stable --cluster $CLUSTER \
+  --services hello --region $AWS_REGION
+<span class="k">echo</span> <span class="s">"✅ hello service is running"</span></pre>
+    </div>
+  </div></li>
+
+  <li><div>
+    <strong>Create a test user in Cognito</strong>
+    <div class="code-wrap">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre>aws cognito-idp sign-up \
+  --client-id $CLIENT_ID \
+  --username <span class="s">"test@example.com"</span> \
+  --password <span class="s">"Test1234!"</span> \
+  --region $AWS_REGION
+
+<span class="c"># Skip email verification (POC only)</span>
+aws cognito-idp admin-confirm-sign-up \
+  --user-pool-id $POOL_ID \
+  --username <span class="s">"test@example.com"</span> \
+  --region $AWS_REGION</pre>
+    </div>
+  </div></li>
+
+  <li><div>
+    <strong>Get a JWT and test</strong>
+    <div class="code-wrap">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre><span class="c"># Get a JWT token</span>
+<span class="k">export</span> TOKEN=$(aws cognito-idp initiate-auth \
+  --client-id $CLIENT_ID \
+  --auth-flow USER_PASSWORD_AUTH \
+  --auth-parameters USERNAME=test@example.com,PASSWORD=Test1234! \
+  --region $AWS_REGION \
+  --query <span class="s">'AuthenticationResult.AccessToken'</span> \
+  --output text)
+
+<span class="k">echo</span> <span class="s">"Token (first 40 chars): ${TOKEN:0:40}..."</span>
+
+<span class="c"># Public route — works without token</span>
+curl $API_URL/health
+
+<span class="c"># Protected — WITHOUT token → 401</span>
+curl -i $API_URL/hello
+
+<span class="c"># Protected — WITH token → 200</span>
+curl -H <span class="s">"Authorization: Bearer $TOKEN"</span> $API_URL/hello
+curl -H <span class="s">"Authorization: Bearer $TOKEN"</span> $API_URL/hello/alice
+curl -X POST -H <span class="s">"Authorization: Bearer $TOKEN"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{"hello":"world"}'</span> $API_URL/hello</pre>
+    </div>
+  </div></li>
+</ol>
+
+<h2>Explore in Console</h2>
+
+<div class="card">
+  <div class="card-title" style="color:var(--blue)">🖥 Where to click</div>
+
+  <h4>API Gateway → APIs → poc3-api → Routes</h4>
+  <ul>
+    <li>See each route listed. Protected routes show "JWT" next to the authorizer name. Public <code>/health</code> has no authorizer.</li>
+    <li>Click a route to see path pattern and integration target.</li>
+  </ul>
+
+  <h4>API Gateway → APIs → poc3-api → Authorizers</h4>
+  <ul>
+    <li>Click the Cognito authorizer. The <strong>Issuer URL</strong> is the endpoint where API GW fetches Cognito's public keys for JWT validation.</li>
+    <li>There's a <strong>"Test authorizer"</strong> button — paste your JWT and it'll decode the claims (<code>sub</code>, <code>email</code>, <code>exp</code>).</li>
+  </ul>
+
+  <h4>Cognito → User Pools → poc3-pool → Users</h4>
+  <ul>
+    <li>See your test user. Status should be <strong>Confirmed</strong> (you ran admin-confirm-sign-up).</li>
+    <li>Click the user → see attributes Cognito stores. <code>sub</code> is the stable user ID you'd reference in your DB.</li>
+    <li>Try <strong>App integration</strong> tab → see the app client with its flows and token expiry.</li>
+  </ul>
+
+  <h4>EC2 → Load Balancers → poc3-alb</h4>
+  <ul>
+    <li>Scheme column says <strong>"internal"</strong> — the ALB has no public IP. Try opening the DNS name in a browser — it won't resolve from outside the VPC.</li>
+    <li>This is the key shift. In POC 1 the ALB was public. Now only API Gateway can reach it.</li>
+  </ul>
+
+  <h4>ECS → Clusters → poc3-cluster → Services → hello</h4>
+  <ul>
+    <li>See the running task. Click into the task → Networking → it has a private IP, no public IP.</li>
+    <li>Logs tab shows your Express app logs in real time.</li>
+  </ul>
+</div>
+
+<h2>Simulations</h2>
+
+<div class="two-col">
+  <div class="card" style="border-top: 3px solid var(--red)">
+    <div class="card-title" style="color:var(--red)">🔒 Forge a JWT</div>
+    <p>Try sending a made-up or expired token. Should get 401.</p>
+    <div class="code-wrap" style="margin:0">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre>curl -i -H <span class="s">"Authorization: Bearer notarealjwt"</span> \
+  $API_URL/hello
+
+<span class="c"># Expected: HTTP/2 401
+# {"message":"Unauthorized"}</span></pre>
+    </div>
+  </div>
+
+  <div class="card" style="border-top: 3px solid var(--orange)">
+    <div class="card-title" style="color:var(--orange)">⚡ Rate limit</div>
+    <p>Send lots of requests fast. After ~2000 in quick succession, API GW starts returning 429.</p>
+    <div class="code-wrap" style="margin:0">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre><span class="k">for</span> i in $(seq 1 3000); <span class="k">do</span>
+  curl -s -o /dev/null -w <span class="s">"%{http_code}\n"</span> \
+    -H <span class="s">"Authorization: Bearer $TOKEN"</span> \
+    $API_URL/hello &
+<span class="k">done</span> | sort | uniq -c</pre>
+    </div>
+  </div>
+
+  <div class="card" style="border-top: 3px solid var(--blue)">
+    <div class="card-title" style="color:var(--blue)">🕵️ Peek at JWT claims</div>
+    <p>Decode your token to see what's inside (no libraries needed).</p>
+    <div class="code-wrap" style="margin:0">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre><span class="c"># Decode the middle part (payload)</span>
+<span class="k">echo</span> $TOKEN | cut -d. -f2 | \
+  base64 -d 2&gt;/dev/null | jq</pre>
+    </div>
+  </div>
+
+  <div class="card" style="border-top: 3px solid var(--purple)">
+    <div class="card-title" style="color:var(--purple)">🌐 Bypass test</div>
+    <p>Try to reach the ALB directly — it shouldn't work.</p>
+    <div class="code-wrap" style="margin:0">
+      <div class="code-header"><span class="code-lang">Bash</span></div>
+      <pre>ALB=$(terraform output -raw alb_dns_internal)
+curl -m 5 http://$ALB/hello
+<span class="c"># Will hang / timeout — ALB is not reachable
+# from the internet. Only API GW can reach it.</span></pre>
+    </div>
+  </div>
+</div>
+
+<h2>Key Learnings</h2>
+
+<div class="card" style="border-left: 4px solid var(--green)">
+  <div class="card-title" style="color:var(--green)">✅ Takeaways</div>
+  <ul>
+    <li><strong>Internal ALB</strong> is the key security shift. ALB is only reachable from within the VPC, and within the VPC only the VPC Link SG is allowed through. API Gateway is the only public entry point.</li>
+    <li><strong>JWT auth is stateless.</strong> API Gateway doesn't call Cognito on every request — it caches Cognito's public signing keys and validates locally. Cognito is only called when users sign up or log in.</li>
+    <li><strong>The <code>$default</code> stage</strong> means no path prefix. Your URLs are clean (<code>/hello</code>, not <code>/v1/hello</code>).</li>
+    <li><strong>VPC Link</strong> is a private network tunnel. It lets API Gateway (which lives outside your VPC) reach resources inside. Without it, you'd have to make the ALB public.</li>
+    <li><strong>Throttling protects your backend.</strong> Setting <code>throttling_rate_limit = 1000</code> means excess requests get rejected at API GW, never reaching ECS. Your containers can't be DOS'd from open internet.</li>
+    <li><strong>HTTP API over REST API</strong> unless you specifically need transforms or API keys. Cheaper, faster, simpler.</li>
+  </ul>
+</div>
+
+<div class="info hook">
+  <div class="info-title">🧠 Memory hook — "The Bouncer Pattern"</div>
+  API Gateway is the bouncer at the door. Cognito is the ID issuer. The client gets an ID card (JWT) from Cognito, shows it to the bouncer (API GW), who checks it's valid before letting them in. Your services (ALB + ECS) are in the back room — only reachable through the bouncer. Forge an ID? 401. Show up without an ID on a protected route? 401. Throttling? "We're full right now." Everything that's not your core app logic happens at the door, not inside your service.
+</div>
+
+<h2>Destroy</h2>
+
+<div class="info warn">
+  <div class="info-title">⚠️ Always destroy before you close your laptop</div>
+  <p>The NAT Gateway alone costs ~$1/day whether you're using it or not. Don't leave it running overnight.</p>
+</div>
+
+<div class="code-wrap">
+  <div class="code-header"><span class="code-lang">Bash</span></div>
+  <pre>terraform destroy
+<span class="c"># Type "yes" to confirm. Takes ~5 minutes.
+# The NAT GW is the slowest to delete (~2 min).</span>
+
+<span class="c"># Verify nothing's left</span>
+aws ec2 describe-nat-gateways --region $AWS_REGION \
+  --filter Name=state,Values=available \
+  --query <span class="s">'NatGateways[*].NatGatewayId'</span>
+aws ecs list-clusters --region $AWS_REGION
+aws apigatewayv2 get-apis --region $AWS_REGION \
+  --query <span class="s">'Items[*].Name'</span></pre>
+</div>
+
+<p>All three should return empty arrays. If anything sticks around (NAT GWs sometimes linger), just re-run <code>terraform destroy</code>.</p>
+
+</div>
+
+<footer>
+  POC 3 · API Gateway + Cognito · Standalone · Part of the Microservices Director's Playbook
+</footer>
+
+</body>
+</html>
